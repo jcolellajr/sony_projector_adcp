@@ -1,4 +1,5 @@
 """Serial-number identity, DHCP address following, and the ADCP Repair."""
+import socket
 from unittest.mock import patch
 
 from homeassistant import config_entries
@@ -96,8 +97,18 @@ async def test_dhcp_keeps_a_hostname(hass, projector):
     hass.config_entries.async_update_entry(
         entry, data={**entry.data, CONF_HOST: "localhost"}
     )
-    await _setup(hass, entry)
-    result = await _dhcp(hass, ip="127.0.0.1")
+    # The fake listens on IPv4 only. Keep a real hostname in the entry and
+    # resolve only this name to the fake, regardless of host DNS ordering.
+    resolve = socket.getaddrinfo
+
+    def fixture_dns(host, *args, **kwargs):
+        if host == "localhost":
+            host = "127.0.0.1"
+        return resolve(host, *args, **kwargs)
+
+    with patch("socket.getaddrinfo", side_effect=fixture_dns):
+        await _setup(hass, entry)
+        result = await _dhcp(hass, ip="127.0.0.1")
     assert result["reason"] == "already_configured"
     assert entry.data[CONF_HOST] == "localhost"
 
