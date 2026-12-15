@@ -60,10 +60,9 @@ The pinned test package needs a recent Python: the 2026.10.1 build needs
 **Python ≥ 3.14.2**. uv's default interpreter can be older, and then the
 install fails to resolve.
 
-Known environmental failure: `test_identity.py::test_dhcp_keeps_a_hostname`
-fails on a machine where `localhost` resolves to `::1` first (the owner's
-Mac does), because `pytest-socket` allows only `127.0.0.1`. It fails identically
-on 1.3.0 and 1.3.1. Any other failure is real.
+The hostname DHCP test resolves localhost to the fake server's IPv4 loopback
+address during the test. Keep the socket allowlist narrow even on IPv6-first
+hosts. Investigate every failure.
 
 Tests cannot show what the real projector answers. Any change to what counts
 as success or failure for a command needs one live check per command family
